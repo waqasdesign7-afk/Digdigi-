@@ -21,22 +21,22 @@ canvas{display:block;width:100vw;height:100dvh}
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');
 const W=420,H=780,R=15,GRAVITY=1050,BRUSH=25;
 const levels=[
-{name:'First Roll',cupY:650,rocks:[]},
-{name:'Stone Gate',cupY:650,rocks:[{x:185,y:455,w:44,h:95}]},
-{name:'Low Bridge',cupY:650,rocks:[{x:235,y:490,w:72,h:25}]},
-{name:'Rock Steps',cupY:650,rocks:[{x:150,y:420,w:35,h:95},{x:265,y:535,w:38,h:75}]},
-{name:'Narrow Route',cupY:650,rocks:[{x:190,y:475,w:32,h:115},{x:285,y:560,w:32,h:60}]},
-{name:'Deep Valley',cupY:665,rocks:[{x:150,y:500,w:55,h:25},{x:265,y:565,w:55,h:25}]},
-{name:'Twin Rocks',cupY:650,rocks:[{x:155,y:445,w:35,h:95},{x:255,y:535,w:35,h:95}]},
-{name:'The Zigzag',cupY:650,rocks:[{x:145,y:500,w:60,h:25},{x:245,y:440,w:60,h:25},{x:315,y:560,w:35,h:60}]},
-{name:'Careful Drop',cupY:670,rocks:[{x:180,y:470,w:80,h:25},{x:290,y:565,w:70,h:25}]},
-{name:'Final Dig',cupY:665,rocks:[{x:130,y:445,w:40,h:110},{x:220,y:545,w:55,h:25},{x:315,y:490,w:35,h:110}]}
+{name:'First Roll',cupY:650,rocks:[],spikes:[],gems:[]},
+{name:'Stone Gate',cupY:650,rocks:[{x:185,y:455,w:44,h:95}],spikes:[],gems:[]},
+{name:'Low Bridge',cupY:650,rocks:[{x:235,y:490,w:72,h:25}],spikes:[],gems:[{x:205,y:390}]},
+{name:'Rock Steps',cupY:650,rocks:[{x:150,y:420,w:35,h:95},{x:265,y:535,w:38,h:75}],spikes:[{x:215,y:625,w:68}],gems:[{x:120,y:385},{x:300,y:500}]},
+{name:'Narrow Route',cupY:650,rocks:[{x:190,y:475,w:32,h:115},{x:285,y:560,w:32,h:60}],spikes:[{x:240,y:625,w:85}],gems:[{x:115,y:390},{x:315,y:475}]},
+{name:'Deep Valley',cupY:665,rocks:[{x:150,y:500,w:55,h:25},{x:265,y:565,w:55,h:25}],spikes:[{x:190,y:625,w:65},{x:310,y:625,w:55}],gems:[{x:120,y:430},{x:240,y:525}]},
+{name:'Twin Rocks',cupY:650,rocks:[{x:155,y:445,w:35,h:95},{x:255,y:535,w:35,h:95}],spikes:[{x:205,y:625,w:75}],gems:[{x:105,y:400},{x:220,y:490},{x:315,y:560}]},
+{name:'The Zigzag',cupY:650,rocks:[{x:145,y:500,w:60,h:25},{x:245,y:440,w:60,h:25},{x:315,y:560,w:35,h:60}],spikes:[{x:185,y:625,w:55},{x:285,y:625,w:55}],gems:[{x:105,y:420},{x:210,y:390},{x:300,y:510}]},
+{name:'Careful Drop',cupY:670,rocks:[{x:180,y:470,w:80,h:25},{x:290,y:565,w:70,h:25}],spikes:[{x:130,y:625,w:65},{x:230,y:625,w:75},{x:330,y:625,w:45}],gems:[{x:105,y:420},{x:230,y:520},{x:320,y:480}]},
+{name:'Final Dig',cupY:665,rocks:[{x:130,y:445,w:40,h:110},{x:220,y:545,w:55,h:25},{x:315,y:490,w:35,h:110}],spikes:[{x:175,y:625,w:60},{x:270,y:625,w:60},{x:350,y:625,w:40}],gems:[{x:90,y:410},{x:185,y:500},{x:285,y:450},{x:345,y:570}]}
 ];
-let level=0,terrain=[],ball,rocks=[],cup,playing=false,won=false,dragging=false,last=null,scale=1,ox=0,oy=0,particles=[],lastTime=0;
+let level=0,terrain=[],ball,rocks=[],spikes=[],gems=[],cup,playing=false,won=false,dragging=false,last=null,scale=1,ox=0,oy=0,particles=[],lastTime=0;
 function reset(){
- terrain=Array(W).fill(285);rocks=levels[level].rocks.map(o=>({...o}));cup={x:337,y:levels[level].cupY,w:58,h:72};
+ terrain=Array(W).fill(285);rocks=levels[level].rocks.map(o=>({...o}));spikes=(levels[level].spikes||[]).map(o=>({...o}));gems=(levels[level].gems||[]).map(o=>({...o,taken:false}));cup={x:337,y:levels[level].cupY,w:58,h:72};
  ball={x:48,y:terrain[48]-R,vx:0,vy:0};won=false;particles=[];dragging=false;last=null;
- document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10';
+ document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length;
 }
 function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;reset()}
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
@@ -54,7 +54,7 @@ canvas.addEventListener('pointerdown',e=>{if(!playing||won)return;dragging=true;
 canvas.addEventListener('pointermove',e=>{if(!dragging||!playing)return;const p=point(e);drawPath(last,p);last=p});
 function endDrag(){dragging=false;last=null}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 function surfaceAt(x){return terrain[Math.max(0,Math.min(W-1,Math.round(x)))];}
-function hitRock(x,y){return rocks.some(o=>x>o.x-o.w/2-R*.55&&x<o.x+o.w/2+R*.55&&y>o.y-o.h/2-R*.55&&y<o.y+o.h/2+R*.55)}
+function hitRock(x,y){return rocks.some(o=>x>o.x-o.w/2-R*.55&&x<o.x+o.w/2+R*.55&&y>o.y-o.h/2-R*.55&&y<o.y+o.h/2+R*.55)}\nfunction hitSpike(x,y){return spikes.some(o=>Math.abs(x-o.x)<o.w/2+R*.55&&Math.abs(y-o.y)<R+9)}
 function physics(dt){
  if(!playing||won)return;
  const s=surfaceAt(ball.x),grounded=ball.y+R>=s-1&&ball.y+R<=s+9;
@@ -72,7 +72,7 @@ function physics(dt){
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
  if(ball.y>H+40||ball.x>W+30){reset();return}
- if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){won=true;setTimeout(showWin,250)}
+ if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){if(gems.every(g=>g.taken)){won=true;setTimeout(showWin,250)}else{ball.vx=-ball.vx*.55;ball.vy=-220}}
 }
 function showWin(){
  overlay.style.display='grid';
@@ -85,7 +85,7 @@ function draw(){
  ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(330,90,29,0,Math.PI*2);ctx.fill();
  ctx.beginPath();ctx.moveTo(0,terrain[0]);for(let x=1;x<W;x++)ctx.lineTo(x,terrain[x]);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle='#e9b65d';ctx.fill();
  ctx.beginPath();ctx.moveTo(0,terrain[0]-5);for(let x=1;x<W;x++)ctx.lineTo(x,terrain[x]-5);ctx.strokeStyle='#f8d58f';ctx.lineWidth=5;ctx.stroke();
- for(const o of rocks){ctx.fillStyle='#586b78';ctx.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);ctx.fillStyle='#a5b2b8';ctx.fillRect(o.x-o.w/2+4,o.y-o.h/2+3,o.w-8,5)}
+ for(const o of rocks){ctx.fillStyle='#586b78';ctx.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);ctx.fillStyle='#a5b2b8';ctx.fillRect(o.x-o.w/2+4,o.y-o.h/2+3,o.w-8,5)}\n for(const o of spikes){ctx.fillStyle='#e53935';ctx.beginPath();for(let x=o.x-o.w/2;x<=o.x+o.w/2;x+=14){ctx.lineTo(x,o.y+9);ctx.lineTo(x+7,o.y-12)}ctx.lineTo(o.x+o.w/2,o.y+9);ctx.fill()}\n for(const gem of gems){if(gem.taken)continue;ctx.save();ctx.translate(gem.x,gem.y);ctx.rotate(Math.PI/4);ctx.fillStyle='#21c9e8';ctx.fillRect(-8,-8,16,16);ctx.strokeStyle='#e6ffff';ctx.lineWidth=2;ctx.strokeRect(-8,-8,16,16);ctx.restore()}
  ctx.fillStyle='#128e50';ctx.fillRect(cup.x,cup.y,cup.w,cup.h);ctx.fillStyle='#54e99a';ctx.fillRect(cup.x+5,cup.y+5,cup.w-10,9);ctx.fillStyle='#b7ffd8';ctx.fillRect(cup.x+10,cup.y+19,cup.w-20,4);
  const grad=ctx.createRadialGradient(ball.x-6,ball.y-7,2,ball.x,ball.y,R);grad.addColorStop(0,'#ffb6a9');grad.addColorStop(1,'#df2929');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(ball.x,ball.y,R,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x+5,ball.y-5,3,0,Math.PI*2);ctx.fill();
  particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*.016;p.y+=p.vy*.016;p.life-=.016;ctx.fillStyle='#f7dfa9';ctx.fillRect(p.x,p.y,3,3)}
