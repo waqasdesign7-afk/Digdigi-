@@ -14,7 +14,22 @@ function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.wi
 c.onpointerdown=e=>{if(!playing||won)return;last=pos(e);dig(last.x,last.y);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!last||!playing)return;let p=pos(e),n=Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)/5);for(let i=1;i<=n;i++)dig(last.x+(p.x-last.x)*i/n,last.y+(p.y-last.y)*i/n);last=p};c.onpointerup=c.onpointercancel=()=>last=null;
 function rock(x,y){return rocks.some(r=>x>r.x-r.w/2&&x<r.x+r.w/2&&y>r.y-r.h/2&&y<r.y+r.h/2)}
 function solid(x,y){if(x<9||x>W-9||y>H-10)return true;if(y<0)return false;if(rock(x,y))return true;return s.getImageData(Math.max(0,Math.min(W-1,x|0)),Math.max(0,Math.min(H-1,y|0)),1,1).data[3]>0}
-function step(dt){if(!playing||won)return;vel.y=Math.min(vel.y+980*dt,850);let nx=ball.x+vel.x*dt,ny=ball.y+vel.y*dt;if(solid(nx,ball.y+ball.r)){vel.x*=-.18}else ball.x=nx;if(solid(ball.x,ny+ball.r)){vel.y=-Math.abs(vel.y)*.12;vel.x*=.92}else ball.y=ny;if(ball.y>H+30){reset();return}if(ball.x>cup.x+4&&ball.x<cup.x+cup.w-4&&ball.y>cup.y-15&&ball.y<cup.y+cup.h){won=true;setTimeout(win,200)}}
+function surfaceAt(x,aroundY){let ix=Math.max(9,Math.min(W-10,x|0));for(let yy=Math.max(0,(aroundY-38)|0);yy<Math.min(H-1,aroundY+48);yy++){if(solid(ix,yy))return yy}return null}
+function step(dt){if(!playing||won)return;
+ const grounded=solid(ball.x,ball.y+ball.r+2);
+ if(grounded){
+   const left=surfaceAt(ball.x-10,ball.y),right=surfaceAt(ball.x+10,ball.y);
+   if(left!==null&&right!==null){const slope=(right-left)/20;vel.x+=980*slope/(1+slope*slope)*dt}
+   vel.x*=Math.pow(.985,dt*60);vel.y=0;
+   const floor=surfaceAt(ball.x,ball.y+ball.r);
+   if(floor!==null)ball.y=Math.min(ball.y,floor-ball.r);
+ }else{vel.y=Math.min(vel.y+980*dt,850)}
+ let nx=ball.x+vel.x*dt,ny=ball.y+vel.y*dt;
+ if(solid(nx+Math.sign(vel.x)*ball.r*.65,ball.y)){vel.x*=-.12}else ball.x=nx;
+ if(solid(ball.x,ny+ball.r)){if(vel.y>0){const floor=surfaceAt(ball.x,ball.y+ball.r);if(floor!==null)ball.y=floor-ball.r}vel.y=-Math.abs(vel.y)*.08;vel.x*=.96}else ball.y=ny;
+ if(ball.y>H+30){reset();return}
+ if(ball.x>cup.x+4&&ball.x<cup.x+cup.w-4&&ball.y>cup.y-15&&ball.y<cup.y+cup.h){won=true;setTimeout(win,200)}
+}
 function win(){modal.style.display='grid';document.querySelector('#box').innerHTML=`<h1>Level Complete! 🎉</h1><p>${level===9?'You completed all 10 starter levels!':'Nice digging! Ready for the next puzzle?'}</p><small>Dig Digi · ${level+1} / 10</small><p><button id="main">${level===9?'PLAY AGAIN':'NEXT LEVEL'}</button></p>`;document.querySelector('#main').onclick=()=>{level=(level+1)%10;reset();playing=true;modal.style.display='none';wire()}}
 function wire(){let b=document.querySelector('#main');if(b)b.onclick=()=>{playing=true;modal.style.display='none'}}
 function draw(){let z=Math.min(c.width/W,c.height/H),ox=(c.width-W*z)/2,oy=(c.height-H*z)/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#7bd7ff';g.fillRect(0,0,c.width,c.height);g.setTransform(z,0,0,z,ox,oy);
