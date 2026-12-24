@@ -1,58 +1,100 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#119bd7"><title>Dig Digi</title><link rel="manifest" href="manifest.webmanifest"><style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#7bd7ff;font-family:system-ui,Arial;touch-action:none}canvas{width:100vw;height:100dvh;display:block}#top{position:fixed;top:env(safe-area-inset-top,8px);left:0;right:0;display:flex;justify-content:space-between;padding:12px 14px;color:#153d57;font-weight:900;text-shadow:0 1px white}button{border:0;border-radius:14px;padding:10px 15px;font-weight:900;color:#16415b;background:#fff;box-shadow:0 3px 0 #b4d5e5}#restart{pointer-events:auto}#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 13px);left:50%;transform:translateX(-50%);padding:9px 14px;border-radius:18px;background:#153d57df;color:white;font-size:12px;white-space:nowrap}#modal{position:fixed;inset:0;background:#102d4a88;display:grid;place-items:center}#box{width:min(88vw,370px);padding:26px;border-radius:25px;background:linear-gradient(#fff,#e9f8ff);text-align:center;color:#173d57;box-shadow:0 14px 35px #1237}#box h1{font-size:34px;margin:0 0 8px}#box p{line-height:1.5}#main{background:linear-gradient(#28c477,#0a9d59);color:white;font-size:17px;padding:13px 28px}small{color:#56758a}
-</style></head><body><div id="top"><div>🟡 DIG DIGI <span id="lv">LEVEL 1 / 10</span></div><button id="restart">↻ Restart</button></div><canvas id="c"></canvas><div id="hint">Swipe through the sand to dig a path</div><div id="modal"><div id="box"><h1>Dig Digi</h1><p>Dig through the sand. Guide the red ball into the green bucket!</p><small>10 original puzzle stages · Touch controls</small><p><button id="main">PLAY</button></p></div></div>
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#119bd7"><title>Dig Digi</title><link rel="manifest" href="manifest.webmanifest">
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#77d5ff;font-family:system-ui,Arial;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh}
+#hud{position:fixed;top:env(safe-area-inset-top,0px);left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:12px 14px;color:#123d57;font-weight:900;pointer-events:none;text-shadow:0 1px 0 #fff}
+#hud button{pointer-events:auto}button{border:0;border-radius:13px;padding:10px 14px;background:#fff;color:#17445d;font-weight:900;box-shadow:0 3px 0 #a8cbdc}
+#hint{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:50%;transform:translateX(-50%);background:#123d57e8;color:white;border-radius:20px;padding:9px 15px;font-size:12px;white-space:nowrap;pointer-events:none}
+#overlay{position:fixed;inset:0;background:#092a4388;display:grid;place-items:center;padding:20px}
+#panel{width:min(90vw,380px);border-radius:25px;background:linear-gradient(#fff,#eaf8ff);padding:24px;text-align:center;color:#173d57;box-shadow:0 18px 55px #092a4366}
+#panel h1{font-size:32px;margin:0 0 8px}#panel p{line-height:1.5}#panel button.primary{background:linear-gradient(#26c879,#0b9b59);color:white;font-size:17px;padding:13px 30px}
+#panel .sub{font-size:12px;color:#5d7b8d}
+</style></head><body>
+<div id="hud"><div>🟡 DIG DIGI <span id="levelLabel">LEVEL 1 / 10</span></div><button id="restart">↻ Restart</button></div>
+<canvas id="game"></canvas><div id="hint">Swipe the sand to make a downhill path for the ball</div>
+<div id="overlay"><div id="panel"><h1>Dig Digi</h1><p>Dig a sloping tunnel through the sand. Let gravity roll the red ball into the green target bucket.</p><p class="sub">10 original puzzle levels · Touch controls · No ads</p><button class="primary" id="play">PLAY</button></div></div>
 <script>
-(()=>{const c=document.querySelector('#c'),g=c.getContext('2d'),sc=document.createElement('canvas'),s=sc.getContext('2d'),modal=document.querySelector('#modal'),W=420,H=780;
-const layouts=[
-[58,245,[[190,620,48,28]]],[55,230,[[165,615,32,85],[250,570,40,24]]],[55,220,[[155,610,75,24],[260,560,28,90]]],[55,215,[[145,610,30,100],[220,560,70,24],[295,610,25,100]]],[55,210,[[145,610,60,24],[220,555,60,24],[295,610,30,75]]],
-[55,205,[[130,610,30,110],[205,570,65,24],[285,525,28,95]]],[55,210,[[140,610,65,24],[220,550,25,100],[300,610,50,24]]],[55,200,[[125,610,30,100],[195,550,65,24],[275,500,30,100]]],[55,205,[[140,610,50,25],[210,565,50,25],[280,520,50,25]]],[55,195,[[125,610,30,110],[190,550,60,24],[260,500,30,90],[320,590,30,25]]]
-];let level=0,ball,vel,cup,rocks=[],playing=false,won=false,last=null,dpr=1,particles=[];
-function reset(){s.clearRect(0,0,W,H);let [bx,by,rr]=layouts[level];s.fillStyle='#e9b65d';s.beginPath();s.moveTo(0,285);s.lineTo(W,285);s.lineTo(W,H);s.lineTo(0,H);s.fill();s.fillStyle='#f7d493';for(let i=0;i<180;i++)s.fillRect(i*73%W,295+i*47%(H-300),2,2);cup={x:330,y:650,w:65,h:76};s.clearRect(cup.x-8,cup.y-8,cup.w+16,cup.h+16);rocks=rr.map(a=>({x:a[0],y:a[1],w:a[2],h:a[3]}));ball={x:bx,y:by,r:17};vel={x:0,y:0};won=false;particles=[];document.querySelector('#lv').textContent=`LEVEL ${level+1} / 10`}
-function resize(){dpr=Math.min(devicePixelRatio||1,2);c.width=innerWidth*dpr;c.height=innerHeight*dpr;sc.width=W;sc.height=H;reset()}
-function dig(x,y){s.save();s.globalCompositeOperation='destination-out';s.beginPath();s.arc(x,y,23,0,7);s.fill();s.restore();for(let i=0;i<3;i++)particles.push({x,y,vx:(Math.random()-.5)*50,vy:Math.random()*35,life:.25})}
-function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
-c.onpointerdown=e=>{if(!playing||won)return;last=pos(e);dig(last.x,last.y);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!last||!playing)return;let p=pos(e),n=Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)/5);for(let i=1;i<=n;i++)dig(last.x+(p.x-last.x)*i/n,last.y+(p.y-last.y)*i/n);last=p};c.onpointerup=c.onpointercancel=()=>last=null;
-function rock(x,y){return rocks.some(r=>x>r.x-r.w/2&&x<r.x+r.w/2&&y>r.y-r.h/2&&y<r.y+r.h/2)}
-function solid(x,y){if(x<9||x>W-9||y>H-10)return true;if(y<0)return false;if(rock(x,y))return true;return s.getImageData(Math.max(0,Math.min(W-1,x|0)),Math.max(0,Math.min(H-1,y|0)),1,1).data[3]>0}
-function floorAt(x,y){const ix=Math.max(10,Math.min(W-11,Math.round(x)));for(let yy=Math.max(0,Math.floor(y-8));yy<Math.min(H-1,Math.floor(y+65));yy++){if(solid(ix,yy))return yy}return null}
-function step(dt){
- if(!playing||won)return;
- const r=ball.r, probe=floorAt(ball.x,ball.y+r+2);
- if(probe!==null && ball.y+r<=probe+5){
-   const fl=floorAt(ball.x-12,ball.y+r),fr=floorAt(ball.x+12,ball.y+r);
-   if(fl!==null&&fr!==null){
-     const slope=(fr-fl)/24;
-     vel.x+=Math.max(-1.25,Math.min(1.25,slope))*980*dt;
-   }
-   vel.x*=Math.pow(.992,dt*60);
-   vel.y=0;
-   ball.y=probe-r;
- } else {
-   vel.y=Math.min(vel.y+980*dt,900);
- }
- const nx=ball.x+vel.x*dt,ny=ball.y+vel.y*dt;
- const sideX=nx+Math.sign(vel.x||1)*(r-2);
- if(solid(sideX,ball.y)){vel.x=0}else{ball.x=nx}
- if(ny>=ball.y){
-   const floor=floorAt(ball.x,ny+r);
-   if(floor!==null && ny+r>=floor){ball.y=floor-r;vel.y=0}
-   else ball.y=ny;
- } else if(!solid(ball.x,ny-r)){ball.y=ny;vel.y=Math.max(vel.y,-200)}
- if(ball.x<r+8){ball.x=r+8;vel.x=0}
- if(ball.x>W-r-8){ball.x=W-r-8;vel.x=0}
- if(ball.y>H+30){reset();return}
- if(ball.x>cup.x+4&&ball.x<cup.x+cup.w-4&&ball.y>cup.y-15&&ball.y<cup.y+cup.h){won=true;setTimeout(win,200)}
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');
+const W=420,H=780,R=15,GRAVITY=1050,BRUSH=25;
+const levels=[
+{name:'First Roll',cupY:650,rocks:[]},
+{name:'Stone Gate',cupY:650,rocks:[{x:185,y:455,w:44,h:95}]},
+{name:'Low Bridge',cupY:650,rocks:[{x:235,y:490,w:72,h:25}]},
+{name:'Rock Steps',cupY:650,rocks:[{x:150,y:420,w:35,h:95},{x:265,y:535,w:38,h:75}]},
+{name:'Narrow Route',cupY:650,rocks:[{x:190,y:475,w:32,h:115},{x:285,y:560,w:32,h:60}]},
+{name:'Deep Valley',cupY:665,rocks:[{x:150,y:500,w:55,h:25},{x:265,y:565,w:55,h:25}]},
+{name:'Twin Rocks',cupY:650,rocks:[{x:155,y:445,w:35,h:95},{x:255,y:535,w:35,h:95}]},
+{name:'The Zigzag',cupY:650,rocks:[{x:145,y:500,w:60,h:25},{x:245,y:440,w:60,h:25},{x:315,y:560,w:35,h:60}]},
+{name:'Careful Drop',cupY:670,rocks:[{x:180,y:470,w:80,h:25},{x:290,y:565,w:70,h:25}]},
+{name:'Final Dig',cupY:665,rocks:[{x:130,y:445,w:40,h:110},{x:220,y:545,w:55,h:25},{x:315,y:490,w:35,h:110}]}
+];
+let level=0,terrain=[],ball,rocks=[],cup,playing=false,won=false,dragging=false,last=null,scale=1,ox=0,oy=0,particles=[],lastTime=0;
+function reset(){
+ terrain=Array(W).fill(285);rocks=levels[level].rocks.map(o=>({...o}));cup={x:337,y:levels[level].cupY,w:58,h:72};
+ ball={x:48,y:terrain[48]-R,vx:0,vy:0};won=false;particles=[];dragging=false;last=null;
+ document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10';
 }
-function win(){modal.style.display='grid';document.querySelector('#box').innerHTML=`<h1>Level Complete! 🎉</h1><p>${level===9?'You completed all 10 starter levels!':'Nice digging! Ready for the next puzzle?'}</p><small>Dig Digi · ${level+1} / 10</small><p><button id="main">${level===9?'PLAY AGAIN':'NEXT LEVEL'}</button></p>`;document.querySelector('#main').onclick=()=>{level=(level+1)%10;reset();playing=true;modal.style.display='none';wire()}}
-function wire(){let b=document.querySelector('#main');if(b)b.onclick=()=>{playing=true;modal.style.display='none'}}
-function draw(){let z=Math.min(c.width/W,c.height/H),ox=(c.width-W*z)/2,oy=(c.height-H*z)/2;g.setTransform(1,0,0,1,0,0);g.fillStyle='#7bd7ff';g.fillRect(0,0,c.width,c.height);g.setTransform(z,0,0,z,ox,oy);
-let sky=g.createLinearGradient(0,0,0,285);sky.addColorStop(0,'#38bdf8');sky.addColorStop(1,'#a5e8ff');g.fillStyle=sky;g.fillRect(0,0,W,285);g.fillStyle='#ffffffaa';g.beginPath();g.arc(325,95,33,0,7);g.fill();
-g.drawImage(sc,0,0);for(let r of rocks){g.fillStyle='#5e6d78';g.fillRect(r.x-r.w/2,r.y-r.h/2,r.w,r.h);g.fillStyle='#9ba8ae';g.fillRect(r.x-r.w/2+4,r.y-r.h/2+3,r.w-8,5)}
-g.fillStyle='#138e50';g.fillRect(cup.x,cup.y,cup.w,cup.h);g.fillStyle='#51e69a';g.fillRect(cup.x+5,cup.y+5,cup.w-10,9);g.fillStyle='#a6ffd0';g.fillRect(cup.x+10,cup.y+18,cup.w-20,4);
-let grad=g.createRadialGradient(ball.x-6,ball.y-7,2,ball.x,ball.y,ball.r);grad.addColorStop(0,'#ffb0a2');grad.addColorStop(1,'#e63232');g.fillStyle=grad;g.beginPath();g.arc(ball.x,ball.y,ball.r,0,7);g.fill();g.fillStyle='white';g.beginPath();g.arc(ball.x+6,ball.y-6,3,0,7);g.fill();
-particles=particles.filter(p=>p.life>0);for(let p of particles){p.x+=p.vx*.016;p.y+=p.vy*.016;p.life-=.016;g.fillStyle='#f8dfa9';g.fillRect(p.x,p.y,3,3)}
-g.setTransform(1,0,0,1,0,0);requestAnimationFrame(loop)}
-let prev=0;function loop(t){let dt=Math.min((t-prev)/1000||0,.025);prev=t;step(dt);draw()}
-document.querySelector('#restart').onclick=reset;document.querySelector('#main').onclick=()=>{playing=true;modal.style.display='none'};addEventListener('resize',resize);resize();requestAnimationFrame(loop);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;reset()}
+function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function dig(x,y){
+ const r=BRUSH;
+ for(let ix=Math.max(0,Math.floor(x-r));ix<=Math.min(W-1,Math.ceil(x+r));ix++){
+  const dx=ix-x;if(Math.abs(dx)>r)continue;
+  const bottom=y+Math.sqrt(r*r-dx*dx);
+  terrain[ix]=Math.max(terrain[ix],Math.min(H-35,bottom));
+ }
+ for(let k=0;k<3;k++)particles.push({x,y,vx:(Math.random()-.5)*70,vy:Math.random()*55,life:.35});
+}
+function drawPath(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(d/5));for(let i=1;i<=steps;i++){const t=i/steps;dig(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)}}
+canvas.addEventListener('pointerdown',e=>{if(!playing||won)return;dragging=true;last=point(e);dig(last.x,last.y);canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{if(!dragging||!playing)return;const p=point(e);drawPath(last,p);last=p});
+function endDrag(){dragging=false;last=null}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
+function surfaceAt(x){return terrain[Math.max(0,Math.min(W-1,Math.round(x)))];}
+function hitRock(x,y){return rocks.some(o=>x>o.x-o.w/2-R*.55&&x<o.x+o.w/2+R*.55&&y>o.y-o.h/2-R*.55&&y<o.y+o.h/2+R*.55)}
+function physics(dt){
+ if(!playing||won)return;
+ const s=surfaceAt(ball.x),grounded=ball.y+R>=s-1&&ball.y+R<=s+9;
+ if(grounded){
+  ball.y=s-R;ball.vy=0;
+  const slope=(surfaceAt(ball.x+7)-surfaceAt(ball.x-7))/14;
+  ball.vx+=GRAVITY*slope/(1+slope*slope)*dt;
+  ball.vx*=Math.pow(.994,dt*60);
+ }else ball.vy=Math.min(ball.vy+GRAVITY*dt,950);
+ let nx=ball.x+ball.vx*dt,ny=ball.y+ball.vy*dt;
+ if(hitRock(nx,ball.y)){ball.vx=0;nx=ball.x}
+ nx=Math.max(R+5,Math.min(W-R-5,nx));
+ const floor=surfaceAt(nx);
+ if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
+ if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
+ ball.x=nx;ball.y=ny;
+ if(ball.y>H+40||ball.x>W+30){reset();return}
+ if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){won=true;setTimeout(showWin,250)}
+}
+function showWin(){
+ overlay.style.display='grid';
+ panel.innerHTML='<h1>Level Complete! 🎉</h1><p>You guided the ball into the bucket.</p><p class="sub">LEVEL '+(level+1)+' COMPLETED</p><button class="primary" id="next">'+(level===9?'PLAY AGAIN':'NEXT LEVEL')+'</button>';
+ document.getElementById('next').onclick=()=>{level=(level+1)%levels.length;reset();playing=true;overlay.style.display='none'};
+}
+function draw(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#79d7ff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.setTransform(scale,0,0,scale,ox,oy);
+ const sky=ctx.createLinearGradient(0,0,0,285);sky.addColorStop(0,'#38bdf8');sky.addColorStop(1,'#c4f0ff');ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#ffffffaa';ctx.beginPath();ctx.arc(330,90,29,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,terrain[0]);for(let x=1;x<W;x++)ctx.lineTo(x,terrain[x]);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle='#e9b65d';ctx.fill();
+ ctx.beginPath();ctx.moveTo(0,terrain[0]-5);for(let x=1;x<W;x++)ctx.lineTo(x,terrain[x]-5);ctx.strokeStyle='#f8d58f';ctx.lineWidth=5;ctx.stroke();
+ for(const o of rocks){ctx.fillStyle='#586b78';ctx.fillRect(o.x-o.w/2,o.y-o.h/2,o.w,o.h);ctx.fillStyle='#a5b2b8';ctx.fillRect(o.x-o.w/2+4,o.y-o.h/2+3,o.w-8,5)}
+ ctx.fillStyle='#128e50';ctx.fillRect(cup.x,cup.y,cup.w,cup.h);ctx.fillStyle='#54e99a';ctx.fillRect(cup.x+5,cup.y+5,cup.w-10,9);ctx.fillStyle='#b7ffd8';ctx.fillRect(cup.x+10,cup.y+19,cup.w-20,4);
+ const grad=ctx.createRadialGradient(ball.x-6,ball.y-7,2,ball.x,ball.y,R);grad.addColorStop(0,'#ffb6a9');grad.addColorStop(1,'#df2929');ctx.fillStyle=grad;ctx.beginPath();ctx.arc(ball.x,ball.y,R,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(ball.x+5,ball.y-5,3,0,Math.PI*2);ctx.fill();
+ particles=particles.filter(p=>p.life>0);for(const p of particles){p.x+=p.vx*.016;p.y+=p.vy*.016;p.life-=.016;ctx.fillStyle='#f7dfa9';ctx.fillRect(p.x,p.y,3,3)}
+ ctx.setTransform(1,0,0,1,0,0);
+}
+function loop(t){const dt=Math.min((t-lastTime)/1000||0,.025);lastTime=t;physics(dt);draw();requestAnimationFrame(loop)}
+document.getElementById('play').onclick=()=>{playing=true;overlay.style.display='none'};
+document.getElementById('restart').onclick=()=>reset();
+addEventListener('resize',resize);resize();requestAnimationFrame(loop);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 })();
 </script></body></html>
