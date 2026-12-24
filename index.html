@@ -14,19 +14,32 @@ function pos(e){let r=c.getBoundingClientRect();return{x:(e.clientX-r.left)/r.wi
 c.onpointerdown=e=>{if(!playing||won)return;last=pos(e);dig(last.x,last.y);c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!last||!playing)return;let p=pos(e),n=Math.ceil(Math.hypot(p.x-last.x,p.y-last.y)/5);for(let i=1;i<=n;i++)dig(last.x+(p.x-last.x)*i/n,last.y+(p.y-last.y)*i/n);last=p};c.onpointerup=c.onpointercancel=()=>last=null;
 function rock(x,y){return rocks.some(r=>x>r.x-r.w/2&&x<r.x+r.w/2&&y>r.y-r.h/2&&y<r.y+r.h/2)}
 function solid(x,y){if(x<9||x>W-9||y>H-10)return true;if(y<0)return false;if(rock(x,y))return true;return s.getImageData(Math.max(0,Math.min(W-1,x|0)),Math.max(0,Math.min(H-1,y|0)),1,1).data[3]>0}
-function surfaceAt(x,aroundY){let ix=Math.max(9,Math.min(W-10,x|0));for(let yy=Math.max(0,(aroundY-38)|0);yy<Math.min(H-1,aroundY+48);yy++){if(solid(ix,yy))return yy}return null}
-function step(dt){if(!playing||won)return;
- const grounded=solid(ball.x,ball.y+ball.r+2);
- if(grounded){
-   const left=surfaceAt(ball.x-10,ball.y),right=surfaceAt(ball.x+10,ball.y);
-   if(left!==null&&right!==null){const slope=(right-left)/20;vel.x+=980*slope/(1+slope*slope)*dt}
-   vel.x*=Math.pow(.985,dt*60);vel.y=0;
-   const floor=surfaceAt(ball.x,ball.y+ball.r);
-   if(floor!==null)ball.y=Math.min(ball.y,floor-ball.r);
- }else{vel.y=Math.min(vel.y+980*dt,850)}
- let nx=ball.x+vel.x*dt,ny=ball.y+vel.y*dt;
- if(solid(nx+Math.sign(vel.x)*ball.r*.65,ball.y)){vel.x*=-.12}else ball.x=nx;
- if(solid(ball.x,ny+ball.r)){if(vel.y>0){const floor=surfaceAt(ball.x,ball.y+ball.r);if(floor!==null)ball.y=floor-ball.r}vel.y=-Math.abs(vel.y)*.08;vel.x*=.96}else ball.y=ny;
+function floorAt(x,y){const ix=Math.max(10,Math.min(W-11,Math.round(x)));for(let yy=Math.max(0,Math.floor(y-8));yy<Math.min(H-1,Math.floor(y+65));yy++){if(solid(ix,yy))return yy}return null}
+function step(dt){
+ if(!playing||won)return;
+ const r=ball.r, probe=floorAt(ball.x,ball.y+r+2);
+ if(probe!==null && ball.y+r<=probe+5){
+   const fl=floorAt(ball.x-12,ball.y+r),fr=floorAt(ball.x+12,ball.y+r);
+   if(fl!==null&&fr!==null){
+     const slope=(fr-fl)/24;
+     vel.x+=Math.max(-1.25,Math.min(1.25,slope))*980*dt;
+   }
+   vel.x*=Math.pow(.992,dt*60);
+   vel.y=0;
+   ball.y=probe-r;
+ } else {
+   vel.y=Math.min(vel.y+980*dt,900);
+ }
+ const nx=ball.x+vel.x*dt,ny=ball.y+vel.y*dt;
+ const sideX=nx+Math.sign(vel.x||1)*(r-2);
+ if(solid(sideX,ball.y)){vel.x=0}else{ball.x=nx}
+ if(ny>=ball.y){
+   const floor=floorAt(ball.x,ny+r);
+   if(floor!==null && ny+r>=floor){ball.y=floor-r;vel.y=0}
+   else ball.y=ny;
+ } else if(!solid(ball.x,ny-r)){ball.y=ny;vel.y=Math.max(vel.y,-200)}
+ if(ball.x<r+8){ball.x=r+8;vel.x=0}
+ if(ball.x>W-r-8){ball.x=W-r-8;vel.x=0}
  if(ball.y>H+30){reset();return}
  if(ball.x>cup.x+4&&ball.x<cup.x+cup.w-4&&ball.y>cup.y-15&&ball.y<cup.y+cup.h){won=true;setTimeout(win,200)}
 }
