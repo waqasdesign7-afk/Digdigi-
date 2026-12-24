@@ -1,0 +1,14 @@
+{
+  "id": "./",
+  "name": "Dig Digi",
+  "short_name": "Dig Digi",
+  "description": "A touch-based sand digging puzzle game.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "portrait",
+  "background_color": "#7bd7ff",
+  "theme_color": "#119bd7",
+  "icons": [{"src":"icons/dig-digi.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
