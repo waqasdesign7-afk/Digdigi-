@@ -21,16 +21,16 @@ canvas{display:block;width:100vw;height:100dvh}
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');
 const W=420,H=780,R=15,GRAVITY=1050,BRUSH=25;
 const levels=[
-{name:'Narrow Escape',cupY:650,rocks:[],spikes:[],gems:[{x:205,y:440}]},
-{name:'Double Trouble',cupY:650,rocks:[],spikes:[{x:165,y:625,w:72},{x:285,y:625,w:82}],gems:[{x:205,y:430},{x:330,y:510}]},
-{name:'Zigzag Trap',cupY:650,rocks:[],spikes:[{x:155,y:625,w:62},{x:245,y:625,w:76},{x:340,y:625,w:54}],gems:[{x:165,y:445},{x:265,y:515},{x:345,y:585}]},
-{name:'Rock Steps',cupY:650,rocks:[],spikes:[{x:215,y:625,w:68}],gems:[{x:120,y:385},{x:300,y:500}]},
-{name:'Narrow Route',cupY:650,rocks:[],spikes:[{x:240,y:625,w:85}],gems:[{x:115,y:390},{x:315,y:475}]},
-{name:'Deep Valley',cupY:665,rocks:[],spikes:[{x:190,y:625,w:65},{x:310,y:625,w:55}],gems:[{x:120,y:430},{x:240,y:525}]},
-{name:'Twin Rocks',cupY:650,rocks:[],spikes:[{x:205,y:625,w:75}],gems:[{x:105,y:400},{x:220,y:490},{x:315,y:560}]},
-{name:'The Zigzag',cupY:650,rocks:[],spikes:[{x:185,y:625,w:55},{x:285,y:625,w:55}],gems:[{x:105,y:420},{x:210,y:390},{x:300,y:510}]},
-{name:'Careful Drop',cupY:670,rocks:[],spikes:[{x:130,y:625,w:65},{x:230,y:625,w:75},{x:330,y:625,w:45}],gems:[{x:105,y:420},{x:230,y:520},{x:320,y:480}]},
-{name:'Final Dig',cupY:665,rocks:[],spikes:[{x:175,y:625,w:60},{x:270,y:625,w:60},{x:350,y:625,w:40}],gems:[{x:90,y:410},{x:185,y:500},{x:285,y:450},{x:345,y:570}]}
+{name:'Narrow Escape',cupY:650,rocks:[{x:270,y:555,w:58,h:46}],spikes:[],gems:[{x:205,y:440}]},
+{name:'Double Trouble',cupY:650,rocks:[{x:125,y:475,w:54,h:42},{x:265,y:545,w:62,h:48}],spikes:[{x:165,y:625,w:72},{x:285,y:625,w:82}],gems:[{x:205,y:430},{x:330,y:510}]},
+{name:'Zigzag Trap',cupY:650,rocks:[{x:115,y:505,w:50,h:42},{x:235,y:455,w:58,h:44},{x:315,y:555,w:48,h:40}],spikes:[{x:155,y:625,w:62},{x:245,y:625,w:76},{x:340,y:625,w:54}],gems:[{x:165,y:445},{x:265,y:515},{x:345,y:585}]},
+{name:'Rock Steps',cupY:650,rocks:[{x:155,y:455,w:60,h:48},{x:285,y:555,w:62,h:48}],spikes:[{x:215,y:625,w:68}],gems:[{x:120,y:385},{x:300,y:500}]},
+{name:'Narrow Route',cupY:650,rocks:[{x:175,y:500,w:58,h:46},{x:300,y:555,w:54,h:44}],spikes:[{x:240,y:625,w:85}],gems:[{x:115,y:390},{x:315,y:475}]},
+{name:'Deep Valley',cupY:665,rocks:[{x:100,y:475,w:54,h:42},{x:215,y:555,w:64,h:48},{x:315,y:470,w:52,h:42}],spikes:[{x:190,y:625,w:65},{x:310,y:625,w:55}],gems:[{x:120,y:430},{x:240,y:525}]},
+{name:'Twin Rocks',cupY:650,rocks:[{x:145,y:470,w:60,h:46},{x:260,y:535,w:62,h:48}],spikes:[{x:205,y:625,w:75}],gems:[{x:105,y:400},{x:220,y:490},{x:315,y:560}]},
+{name:'The Zigzag',cupY:650,rocks:[{x:120,y:520,w:50,h:42},{x:220,y:450,w:56,h:44},{x:310,y:545,w:60,h:46}],spikes:[{x:185,y:625,w:55},{x:285,y:625,w:55}],gems:[{x:105,y:420},{x:210,y:390},{x:300,y:510}]},
+{name:'Careful Drop',cupY:670,rocks:[{x:155,y:465,w:54,h:44},{x:270,y:525,w:62,h:48}],spikes:[{x:130,y:625,w:65},{x:230,y:625,w:75},{x:330,y:625,w:45}],gems:[{x:105,y:420},{x:230,y:520},{x:320,y:480}]},
+{name:'Final Dig',cupY:665,rocks:[{x:125,y:455,w:58,h:46},{x:220,y:530,w:60,h:48},{x:310,y:470,w:54,h:44}],spikes:[{x:175,y:625,w:60},{x:270,y:625,w:60},{x:350,y:625,w:40}],gems:[{x:90,y:410},{x:185,y:500},{x:285,y:450},{x:345,y:570}]}
 ];
 let level=0,terrain=[],ball,rocks=[],spikes=[],gems=[],cup,playing=false,won=false,dragging=false,last=null,scale=1,ox=0,oy=0,particles=[],lastTime=0;
 function reset(){
@@ -53,8 +53,6 @@ function dig(x,y){
   const bottom=y+Math.sqrt(r*r-dx*dx);
   terrain[ix]=Math.max(terrain[ix],Math.min(H-35,bottom));
  }
- // Digging through a gem collects it too, so it cannot remain trapped in the sand.
- for(const gem of gems){if(!gem.taken&&Math.hypot(x-gem.x,y-gem.y)<r+18)collectGem(gem)}
  for(let k=0;k<3;k++)particles.push({x,y,vx:(Math.random()-.5)*70,vy:Math.random()*55,life:.35});
 }
 function drawPath(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(d/5));for(let i=1;i<=steps;i++){const t=i/steps;dig(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)}}
