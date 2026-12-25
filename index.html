@@ -40,6 +40,12 @@ function reset(){
 }
 function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;reset()}
 function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function collectGem(gem){
+ if(gem.taken)return;
+ gem.taken=true;
+ document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length;
+ for(let k=0;k<10;k++)particles.push({x:gem.x,y:gem.y,vx:(Math.random()-.5)*150,vy:(Math.random()-.5)*150,life:.55});
+}
 function dig(x,y){
  const r=BRUSH;
  for(let ix=Math.max(0,Math.floor(x-r));ix<=Math.min(W-1,Math.ceil(x+r));ix++){
@@ -47,6 +53,8 @@ function dig(x,y){
   const bottom=y+Math.sqrt(r*r-dx*dx);
   terrain[ix]=Math.max(terrain[ix],Math.min(H-35,bottom));
  }
+ // Digging through a gem collects it too, so it cannot remain trapped in the sand.
+ for(const gem of gems){if(!gem.taken&&Math.hypot(x-gem.x,y-gem.y)<r+18)collectGem(gem)}
  for(let k=0;k<3;k++)particles.push({x,y,vx:(Math.random()-.5)*70,vy:Math.random()*55,life:.35});
 }
 function drawPath(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(d/5));for(let i=1;i<=steps;i++){const t=i/steps;dig(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)}}
@@ -72,18 +80,14 @@ function physics(dt){
  if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
- // Gems use a forgiving pickup radius so a small bounce does not make collection impossible.
+ // Forgiving pickup: the ball collects gems from a generous distance, with gentle attraction nearby.
  for(const gem of gems){
   if(gem.taken)continue;
   const distance=Math.hypot(ball.x-gem.x,ball.y-gem.y);
-  if(distance<44){
-   gem.taken=true;
-   document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length;
-   for(let k=0;k<8;k++)particles.push({x:gem.x,y:gem.y,vx:(Math.random()-.5)*130,vy:(Math.random()-.5)*130,life:.5});
-  }else if(distance<78){
-   // A light attraction helps guide the ball into the gem rather than pinballing away.
-   ball.vx+=(gem.x-ball.x)/distance*95*.016;
-   ball.vy+=(gem.y-ball.y)/distance*95*.016;
+  if(distance<82)collectGem(gem);
+  else if(distance<125){
+   ball.vx+=(gem.x-ball.x)/distance*150*.016;
+   ball.vy+=(gem.y-ball.y)/distance*150*.016;
   }
  }
  // Spikes are lethal: a bad route restarts the current puzzle.
