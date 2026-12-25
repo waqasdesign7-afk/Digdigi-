@@ -72,8 +72,20 @@ function physics(dt){
  if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
- // Collect every gem by touching it; update the HUD immediately.
- for(const gem of gems){if(!gem.taken&&Math.hypot(ball.x-gem.x,ball.y-gem.y)<R+10){gem.taken=true;document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length}}
+ // Gems use a forgiving pickup radius so a small bounce does not make collection impossible.
+ for(const gem of gems){
+  if(gem.taken)continue;
+  const distance=Math.hypot(ball.x-gem.x,ball.y-gem.y);
+  if(distance<44){
+   gem.taken=true;
+   document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length;
+   for(let k=0;k<8;k++)particles.push({x:gem.x,y:gem.y,vx:(Math.random()-.5)*130,vy:(Math.random()-.5)*130,life:.5});
+  }else if(distance<78){
+   // A light attraction helps guide the ball into the gem rather than pinballing away.
+   ball.vx+=(gem.x-ball.x)/distance*95*.016;
+   ball.vy+=(gem.y-ball.y)/distance*95*.016;
+  }
+ }
  // Spikes are lethal: a bad route restarts the current puzzle.
  if(hitSpike(ball.x,ball.y)){reset();return}
  if(ball.y>H+40||ball.x>W+30){reset();return}
