@@ -74,8 +74,13 @@ function physics(dt){
  let nx=ball.x+ball.vx*dt,ny=ball.y+ball.vy*dt;
  if(hitRock(nx,ball.y)){ball.vx=0;nx=ball.x}
  nx=Math.max(R+5,Math.min(W-R-5,nx));
- const floor=surfaceAt(nx);
- if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
+ let floor=surfaceAt(nx);
+ // A steep, undug sand wall must stop the ball; never snap it upward onto the wall.
+ if(grounded&&floor<ball.y+R-5){
+  nx=ball.x;ny=ball.y;ball.vx=0;ball.vy=0;floor=surfaceAt(nx);
+ }else if(ny+R>=floor&&ball.vy>=0){
+  ny=floor-R;ball.vy=0;
+ }
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
  // Gems collect only when the ball actually reaches them.
