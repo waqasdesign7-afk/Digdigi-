@@ -80,15 +80,10 @@ function physics(dt){
  if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
- // Forgiving pickup: the ball collects gems from a generous distance, with gentle attraction nearby.
+ // Gems are non-solid collectibles: proximity collects them without pushing the ball.
  for(const gem of gems){
   if(gem.taken)continue;
-  const distance=Math.hypot(ball.x-gem.x,ball.y-gem.y);
-  if(distance<145)collectGem(gem);
-  else if(distance<205){
-   ball.vx+=(gem.x-ball.x)/distance*320*dt;
-   ball.vy+=(gem.y-ball.y)/distance*320*dt;
-  }
+  if(Math.hypot(ball.x-gem.x,ball.y-gem.y)<230)collectGem(gem);
  }
  // Spikes are lethal: a bad route restarts the current puzzle.
  if(hitSpike(ball.x,ball.y)){reset();return}
