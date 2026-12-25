@@ -58,7 +58,7 @@ function dig(x,y){
  for(let k=0;k<3;k++)particles.push({x,y,vx:(Math.random()-.5)*70,vy:Math.random()*55,life:.35});
 }
 function drawPath(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y),steps=Math.max(1,Math.ceil(d/5));for(let i=1;i<=steps;i++){const t=i/steps;dig(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t)}}
-canvas.addEventListener('pointerdown',e=>{if(!playing||won)return;dragging=true;last=point(e);dig(last.x,last.y);for(const gem of gems){if(!gem.taken&&Math.hypot(last.x-gem.x,last.y-gem.y)<72)collectGem(gem)}canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointerdown',e=>{if(!playing||won)return;dragging=true;last=point(e);dig(last.x,last.y);canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!dragging||!playing)return;const p=point(e);drawPath(last,p);last=p});
 function endDrag(){dragging=false;last=null}canvas.addEventListener('pointerup',endDrag);canvas.addEventListener('pointercancel',endDrag);
 function surfaceAt(x){return terrain[Math.max(0,Math.min(W-1,Math.round(x)))];}
@@ -80,14 +80,19 @@ function physics(dt){
  if(ny+R>=floor&&ball.vy>=0){ny=floor-R;ball.vy=0}
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
  ball.x=nx;ball.y=ny;
- // Gems are non-solid collectibles: proximity collects them without pushing the ball.
+ // Gems collect only when the ball actually reaches them.
  for(const gem of gems){
   if(gem.taken)continue;
-  if(Math.hypot(ball.x-gem.x,ball.y-gem.y)<230)collectGem(gem);
+  if(Math.hypot(ball.x-gem.x,ball.y-gem.y)<34)collectGem(gem);
  }
- // Spikes are lethal: a bad route restarts the current puzzle.
+ // Keep the ball inside the playfield instead of teleporting it to the start.
+ if(ball.y>H-55){
+  ball.y=H-55;
+  ball.vy=0;
+  ball.vx*=0.82;
+ }
+ // Spikes restart the puzzle; ordinary falling never causes a surprise reset.
  if(hitSpike(ball.x,ball.y)){reset();return}
- if(ball.y>H+40||ball.x>W+30){reset();return}
  if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){if(gems.every(g=>g.taken)){won=true;ball.vx=0;ball.vy=0;setTimeout(showWin,250)}else{ball.x=Math.max(cup.x+R,Math.min(cup.x+cup.w-R,ball.x));ball.y=cup.y-R;ball.vx=0;ball.vy=0}}
 }
 function showWin(){
