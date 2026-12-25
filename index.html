@@ -21,7 +21,7 @@ canvas{display:block;width:100vw;height:100dvh}
 const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');
 const W=420,H=780,R=15,GRAVITY=1050,BRUSH=25;
 const levels=[
-{name:'Narrow Escape',cupY:650,rocks:[{x:145,y:405,w:52,h:112},{x:255,y:505,w:48,h:105}],spikes:[{x:205,y:625,w:104}],gems:[{x:205,y:440}]},
+{name:'Narrow Escape',cupY:650,rocks:[],spikes:[{x:205,y:625,w:104}],gems:[{x:205,y:440}]},
 {name:'Double Trouble',cupY:650,rocks:[{x:135,y:390,w:76,h:28},{x:225,y:475,w:42,h:118},{x:315,y:555,w:62,h:28}],spikes:[{x:165,y:625,w:72},{x:285,y:625,w:82}],gems:[{x:205,y:430},{x:330,y:510}]},
 {name:'Zigzag Trap',cupY:650,rocks:[{x:125,y:390,w:74,h:28},{x:220,y:465,w:76,h:28},{x:315,y:535,w:74,h:28}],spikes:[{x:155,y:625,w:62},{x:245,y:625,w:76},{x:340,y:625,w:54}],gems:[{x:165,y:445},{x:265,y:515},{x:345,y:585}]},
 {name:'Rock Steps',cupY:650,rocks:[{x:150,y:420,w:35,h:95},{x:265,y:535,w:38,h:75}],spikes:[{x:215,y:625,w:68}],gems:[{x:120,y:385},{x:300,y:500}]},
