@@ -75,10 +75,11 @@ function physics(dt){
  if(hitRock(nx,ball.y)){ball.vx=0;nx=ball.x}
  nx=Math.max(R+5,Math.min(W-R-5,nx));
  let floor=surfaceAt(nx);
- // A steep, undug sand wall must stop the ball; never snap it upward onto the wall.
- if(grounded&&floor<ball.y+R-5){
+ // Block horizontal movement into any rising sand wall, including while airborne.
+ // Only resolve a landing when the ball was above the surface; this prevents upward snapping.
+ if(floor<ball.y+R-5){
   nx=ball.x;ny=ball.y;ball.vx=0;ball.vy=0;floor=surfaceAt(nx);
- }else if(ny+R>=floor&&ball.vy>=0){
+ }else if(ny+R>=floor&&ball.vy>=0&&ball.y+R<=floor+5){
   ny=floor-R;ball.vy=0;
  }
  if(hitRock(nx,ny)){ball.vx=0;ball.vy=0;nx=ball.x;ny=ball.y}
