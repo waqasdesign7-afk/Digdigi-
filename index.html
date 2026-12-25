@@ -88,7 +88,7 @@ function physics(dt){
  // Spikes are lethal: a bad route restarts the current puzzle.
  if(hitSpike(ball.x,ball.y)){reset();return}
  if(ball.y>H+40||ball.x>W+30){reset();return}
- if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){if(gems.every(g=>g.taken)){won=true;setTimeout(showWin,250)}else{ball.vx=-ball.vx*.55;ball.vy=-220}}
+ if(ball.x>cup.x+5&&ball.x<cup.x+cup.w-4&&ball.y+R>cup.y+5&&ball.y<cup.y+cup.h){if(gems.every(g=>g.taken)){won=true;ball.vx=0;ball.vy=0;setTimeout(showWin,250)}else{ball.x=Math.max(cup.x+R,Math.min(cup.x+cup.w-R,ball.x));ball.y=cup.y-R;ball.vx=0;ball.vy=0}}
 }
 function showWin(){
  overlay.style.display='grid';
