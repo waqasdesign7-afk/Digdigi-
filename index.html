@@ -39,7 +39,7 @@ function reset(){
  document.getElementById('levelLabel').textContent='LEVEL '+(level+1)+' / 10  💎 '+gems.filter(g=>!g.taken).length;
 }
 function resize(){const dpr=Math.min(devicePixelRatio||1,2);canvas.width=innerWidth*dpr;canvas.height=innerHeight*dpr;scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2;reset()}
-function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H}}
+function point(e){const r=canvas.getBoundingClientRect();const px=(e.clientX-r.left)*(canvas.width/r.width);const py=(e.clientY-r.top)*(canvas.height/r.height);return{x:Math.max(0,Math.min(W,(px-ox)/scale)),y:Math.max(0,Math.min(H,(py-oy)/scale))}}
 function collectGem(gem){
  if(gem.taken)return;
  gem.taken=true;
